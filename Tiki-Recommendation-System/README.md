@@ -1,76 +1,242 @@
 # Tiki — Personalized Product Recommendation System
 
-## Project overview
+> **Business Data Analytics Project (PTDLKD) | Hanoi University of Industry (HaUI) | April–June 2026**
 
-**Project:** Optimize the product recommendation system to improve personalization for Tiki  
-**Course:** Business Data Analytics Project (PTDLKD)  
-**Institution:** Hanoi University of Industry (HaUI)  
-**Period:** April–June 2026  
-**Project type:** Academic team project
+An academic team project proposing a personalized product recommendation solution for Tiki. The project combines customer review analysis, product metadata, machine learning, data warehouse design, and financial feasibility analysis to support more relevant product discovery.
 
-This project proposes a data-driven recommendation system for Tiki. The business objective is to help customers discover relevant products more easily while supporting higher engagement, add-to-cart activity, and purchase conversion.
+**Important data note:** Tiki is the target business context. The experiments use the public **Amazon Review Data 2018** dataset as a proxy; the data is not Tiki's internal customer or transaction data.
 
-The project is framed around Tiki as the target e-commerce platform. The review and product metadata used for experimentation are public e-commerce datasets; they should not be interpreted as Tiki's internal customer data.
+---
 
-## Business problem
+## 1. Business Problem
 
-As product catalogs grow, customers may spend more time searching for suitable items. Popularity-based or fixed-rule recommendations may not reflect each customer's preferences and interaction history.
+In an e-commerce platform with a large product catalog, customers may find it difficult to discover products that match their interests. Recommendations based only on popularity or fixed rules may not adequately reflect individual preferences.
 
-The proposed solution combines user behavior and product attributes to generate personalized Top-N product recommendations.
+This project proposes a hybrid recommendation approach that uses both:
 
-## Data and preparation
+- **Customer behaviour:** ratings and user–product interactions.
+- **Product characteristics:** title, brand, category, description, features, price and rating-related attributes.
 
-The project considers two main data groups:
+The intended outcome is a personalized **Top-N** list that can help customers discover relevant products and support business goals such as engagement, add-to-cart activity and purchase conversion.
 
-- **User review data:** user and product identifiers, rating, review text and summary, verified-purchase status, helpful votes, and review timestamps.
-- **Product metadata:** product title, description, features, technical attributes, brand, category, price, image, and product relationships such as also-buy, also-viewed, and similar.
+## 2. Project Objectives
 
-The proposed ETL process covers data extraction, cleaning, standardization, integration, and preparation for model training. The report also designs a warehouse structure with dimension tables such as `DimUser`, `DimProduct`, `DimCategory`, and `DimBrand`, together with fact tables such as `FactReview` and `FactRecommendation`.
+- Explore customer review and product metadata.
+- Prepare and integrate data for recommendation modelling.
+- Build Content-Based Filtering and Collaborative Filtering components.
+- Combine both approaches into a Hybrid Recommendation System.
+- Generate personalized Top-N recommendations for a customer.
+- Design a supporting ETL and data warehouse architecture.
+- Define business KPIs and assess the proposal's financial feasibility.
 
-## Recommendation approach
+## 3. Dataset
 
-The project follows a **Hybrid Recommendation System** approach:
+**Source:** Amazon Review Data 2018 — Jianmo Ni, University of California San Diego (UCSD).
 
-1. **Collaborative Filtering (CF):** uses historical user–product interactions to identify preference patterns. The practical work includes an SVD-based collaborative-filtering approach.
-2. **Content-Based Filtering (CBF):** uses product attributes and descriptions to identify items with similar characteristics.
-3. **Hybrid approach:** combines collaborative and content-based signals to make recommendations more robust, including when interaction history is limited (the Cold Start problem).
+The notebook focuses on three product categories:
 
-The intended system output is a personalized Top-N product list for each user, which could be delivered through a Recommendation API to a website or mobile application.
+| Category | Description |
+|---|---|
+| Cell Phones & Accessories | Mobile phones and accessories |
+| Electronics | Electronic products |
+| Video Games | Gaming products |
 
-## My contribution
+The notebook limits the review data loaded per category to manage memory usage, selects the most frequently reviewed products, and matches reviews with product metadata.
 
-According to the team's task-allocation record, my role was **Technical Member**. My assigned responsibilities were:
+### Data preprocessing
 
-- Building and processing input data for the recommendation models.
-- Developing Collaborative Filtering and Content-Based Filtering components.
-- Combining the components into a Hybrid Recommendation System.
-- Supporting the review of model outputs and recommendation results.
+1. Select the top 5,000 most frequently reviewed products.
+2. Aggregate duplicate user–product ratings using the mean.
+3. Apply **5-core filtering** (users and products must each have at least five ratings).
+4. Keep products available in both review data and metadata.
+5. Clean and prepare product attributes for feature engineering.
 
-The team's progress report records these technical tasks as completed.
+## 4. Project Workflow
 
-## Business evaluation and implementation plan
+```mermaid
+flowchart TD
+    A[Amazon Review Data 2018] --> B[Data Collection]
+    B --> C[Data Cleaning and Preprocessing]
+    C --> D[Exploratory Data Analysis]
+    D --> E[Feature Engineering]
+    E --> F[Content-Based Filtering]
+    E --> G[Collaborative Filtering]
+    G --> H[RMSE and MAE Evaluation]
+    H --> I[Best CF Model Selection]
+    F --> J[Hybrid Recommendation]
+    I --> J
+    J --> K[Personalized Top-N]
+    K --> L[Ranking Evaluation and Model Comparison]
+```
 
-The report proposes an Agile/Scrum implementation plan and a hybrid infrastructure combining a data warehouse and cloud services.
+## 5. Recommendation Methods
 
-Business performance is intended to be assessed using:
-- Click-through rate (CTR) on recommended products.
-- Purchase conversion rate from recommended products.
-- Add-to-cart rate from recommended products.
+### 5.1 Content-Based Filtering (CBF)
 
-The financial section evaluates project feasibility using ROI, IRR, and NPV. These are project estimates and proposed evaluation measures, not verified outcomes from a live Tiki deployment.
+Product information is transformed into text features and vectorized using **TF-IDF**. The notebook builds a customer profile from products the customer has rated, then uses **Cosine Similarity** to find similar products.
 
-## Tools and technologies
+Features used in the combined product representation include:
 
-Python, Pandas, Scikit-learn, Scikit-surprise, Excel, ETL concepts, data warehousing, Collaborative Filtering, Content-Based Filtering, and Hybrid Recommendation Systems.
+- Product title and brand (weighted more heavily).
+- Sub-category.
+- Product description and features.
+- Price segment.
+- Rating segment.
 
-## Project materials
+To reduce memory usage, the notebook uses a sparse TF-IDF matrix and calculates similarity between a customer profile and the product matrix rather than building a full product-to-product similarity matrix.
 
-The source-code and data folder supplied for the project is available here:
+### 5.2 Collaborative Filtering (CF)
 
-[Open project code and data folder on Google Drive](https://drive.google.com/drive/folders/1X-ZlPX_MRTs9CTDfMBUkx7k0LaAsQubd?usp=sharing)
+Collaborative Filtering learns patterns from historical user–product ratings. The notebook compares the following algorithms:
 
-The full academic report and supporting financial and team-planning documents are maintained separately from this repository.
+| Algorithm | Description |
+|---|---|
+| NormalPredictor | Baseline prediction using the rating distribution |
+| BaselineOnly | Baseline estimates with user/item biases |
+| KNNBasic | User-based nearest-neighbour recommendation |
+| KNNBaseline | Neighbour-based recommendation with baseline estimates |
+| SVD | Matrix factorization using latent factors |
 
-## Notes
+The models are evaluated using **5-fold cross-validation** with RMSE and MAE. SVD is then trained for use in the hybrid recommendation component.
 
-This is an academic project and a proposed business solution. The report describes the intended architecture, KPIs, and financial evaluation; it does not claim that the system was deployed in Tiki's production environment.
+### 5.3 Hybrid Recommendation
+
+The final approach combines the CBF and SVD signals:
+
+```text
+Hybrid Score = α × CBF Rank + (1 − α) × SVD Rank
+```
+
+The notebook converts the two component scores into percentile ranks before combining them. It also includes an adaptive alpha setting based on the number of products in a customer's interaction history:
+
+| Number of interacted products | α |
+|---|---:|
+| Fewer than 5 | 0.7 |
+| From 5 to fewer than 20 | 0.5 |
+| 20 or more | 0.4 |
+
+This design gives more weight to product content when interaction history is limited, while allowing collaborative signals to contribute more as history grows.
+
+## 6. Model Evaluation
+
+The notebook includes two types of evaluation:
+
+- **Rating prediction:** 5-fold cross-validation and a 20% holdout test using RMSE and MAE.
+- **Top-N ranking:** a Leave-One-Out evaluation comparing CBF, SVD and Hybrid using Precision@10, Recall@10, F1@10 and NDCG@10 on a sample of users.
+
+The ranking evaluation is included as an experimental component. Its data-splitting and metric implementation should be reviewed further before treating the resulting scores as reliable, generalizable performance estimates. No production or live-Tiki performance is claimed.
+
+## 7. Final Recommendation Output
+
+The notebook's final recommendation function:
+
+- Accepts a customer ID and the requested number of recommendations.
+- Checks whether the customer exists in the available data.
+- Displays the customer's interaction history.
+- Generates personalized Top-N products using the Hybrid approach.
+- Returns product information and recommendation scores.
+- Can compare CBF, SVD and Hybrid recommendations for the same customer.
+
+## 8. Data Warehouse and ETL Design
+
+The project report proposes a data warehouse to organize customer, product and recommendation information. The design includes dimension and fact tables such as:
+
+- `DimUser`
+- `DimProduct`
+- `DimCategory`
+- `DimBrand`
+- `FactReview`
+- `FactRecommendation`
+
+The proposed ETL flow covers extraction, cleaning, transformation, integration and storage of review and product metadata.
+
+## 9. Business Evaluation
+
+The report proposes the following KPIs for evaluating the solution if implemented:
+
+| KPI | Purpose |
+|---|---|
+| Click-Through Rate (CTR) | Measure engagement with recommended products |
+| Conversion Rate | Measure purchases resulting from recommendations |
+| Add-to-Cart Rate | Measure purchase intent after recommendation exposure |
+
+These are proposed business measures, not observed results from a live Tiki system.
+
+## 10. Financial Feasibility
+
+An accompanying Excel model evaluates the proposed project using financial indicators including:
+
+- Return on Investment (ROI)
+- Internal Rate of Return (IRR)
+- Net Present Value (NPV)
+
+The figures in the workbook are scenario-based estimates derived from projected revenue, investment and operating costs. They should not be interpreted as realized financial results.
+
+## 11. My Contribution
+
+**Role: Technical Member**
+
+According to the team's task allocation, my responsibilities included:
+
+- Preparing and processing input data for the recommendation models.
+- Developing the Collaborative Filtering and Content-Based Filtering components.
+- Combining the two components into a Hybrid Recommendation System.
+- Reviewing model outputs and recommendation results.
+
+## 12. Tools and Technologies
+
+| Area | Tools / Methods |
+|---|---|
+| Programming | Python |
+| Data processing | Pandas, NumPy |
+| Machine learning | Scikit-learn, Scikit-surprise |
+| Text representation | TF-IDF |
+| Similarity | Cosine Similarity |
+| Recommendation | CBF, Collaborative Filtering, SVD, Hybrid |
+| Evaluation | RMSE, MAE, Precision@K, Recall@K, F1@K, NDCG@K |
+| Data architecture | ETL, Data Warehouse |
+| Financial analysis | Microsoft Excel |
+| Development environment | Google Colab |
+
+## 13. Repository Contents
+
+| File | Description |
+|---|---|
+| [RCM SYSTEM V5 (2).json](./RCM%20SYSTEM%20V5%20(2).json) | Main recommendation notebook, including code, analysis and experimental outputs |
+| [2.BangtinhROI_hoanchinh.xlsx](./2.BangtinhROI_hoanchinh.xlsx) | Financial feasibility and investment analysis |
+| [Project code and data folder](https://drive.google.com/drive/folders/1X-ZlPX_MRTs9CTDfMBUkx7k0LaAsQubd?usp=sharing) | Shared project code and data resources |
+
+The full academic report and team planning documents are maintained separately from this repository.
+
+## 14. How to Run
+
+1. Open the notebook file in this repository.
+2. If needed, rename its `.json` extension to `.ipynb` so it can be opened as a Jupyter notebook.
+3. Open it in Google Colab or Jupyter Notebook.
+4. Install the required packages:
+
+```bash
+pip install pandas numpy matplotlib seaborn scikit-learn scikit-surprise
+```
+
+5. Obtain the required Amazon Review Data 2018 review and metadata files.
+6. Update the dataset paths in the data-loading cells to match your environment.
+7. Run the notebook cells in order.
+
+Dataset access and download steps may need to be configured according to the source files available to you.
+
+## 15. Future Improvements
+
+- Validate the ranking evaluation with a leakage-free train/test design.
+- Tune the hybrid weighting strategy using validation data.
+- Improve cold-start handling for new users and products.
+- Add more robust ranking and diversity metrics.
+- Integrate real-time interaction data.
+- Develop a Recommendation API and test it with a front-end application.
+- Conduct A/B testing using actual business data before evaluating business impact.
+
+---
+
+## Disclaimer
+
+This is an academic project developed for learning and portfolio purposes. Tiki is used as the target business context; the project is not an official Tiki engagement and has not been deployed in Tiki's production environment. Dataset experiments and financial projections should not be represented as actual Tiki business results.
